@@ -1,7 +1,6 @@
-package com.example.productservice.entity;
+package com.example.menuservice.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "categories")
@@ -11,7 +10,6 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Tên loại sản phẩm không được để trống")
     @Column(nullable = false, length = 100, unique = true)
     private String name;
 

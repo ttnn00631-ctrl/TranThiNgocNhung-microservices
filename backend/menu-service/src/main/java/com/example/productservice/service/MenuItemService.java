@@ -1,0 +1,124 @@
+package com.example.menuservice.service;
+
+import com.example.menuservice.dto.MenuItemRequest;
+import com.example.menuservice.dto.MenuItemResponse;
+import com.example.menuservice.dto.MenuItemSizeResponse;
+import com.example.menuservice.entity.Category;
+import com.example.menuservice.entity.MenuItem;
+import com.example.menuservice.entity.MenuItemSize;
+import com.example.menuservice.exception.BadRequestException;
+import com.example.menuservice.exception.ResourceNotFoundException;
+import com.example.menuservice.repository.CategoryRepository;
+import com.example.menuservice.repository.MenuItemImageRepository;
+import com.example.menuservice.repository.MenuItemRepository;
+import com.example.menuservice.repository.MenuItemSizeRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class MenuItemService {
+
+    private final MenuItemRepository repository;
+    private final CategoryRepository categoryRepository;
+    private final MenuItemImageRepository imageRepository;
+    private final MenuItemSizeRepository sizeRepository;
+
+    public MenuItemService(MenuItemRepository repository, CategoryRepository categoryRepository,
+                           MenuItemImageRepository imageRepository, MenuItemSizeRepository sizeRepository) {
+        this.repository = repository;
+        this.categoryRepository = categoryRepository;
+        this.imageRepository = imageRepository;
+        this.sizeRepository = sizeRepository;
+    }
+
+    /** Lấy danh sách; có thể lọc theo loại, từ khóa tên và trạng thái còn bán. */
+    @Transactional(readOnly = true)
+    public List<MenuItemResponse> getAll(Long categoryId, String keyword, Boolean available) {
+        boolean hasKeyword = keyword != null && !keyword.isBlank();
+        List<MenuItem> items;
+        if (categoryId != null && hasKeyword) {
+            items = repository.findByCategoryIdAndNameContainingIgnoreCase(categoryId, keyword.trim());
+        } else if (categoryId != null) {
+            items = repository.findByCategoryId(categoryId);
+        } else if (hasKeyword) {
+            items = repository.findByNameContainingIgnoreCase(keyword.trim());
+        } else {
+            items = repository.findAll();
+        }
+        if (available != null) {
+            items = items.stream().filter(i -> i.isAvailable() == available).toList();
+        }
+        return toResponses(items);
+    }
+
+    @Transactional(readOnly = true)
+    public MenuItemResponse getById(Long id) {
+        return toResponse(findEntity(id));
+    }
+
+    public MenuItemResponse create(MenuItemRequest request) {
+        MenuItem item = new MenuItem();
+        apply(item, request);
+        return toResponse(repository.save(item));
+    }
+
+    public MenuItemResponse update(Long id, MenuItemRequest request) {
+        MenuItem item = findEntity(id);
+        apply(item, request);
+        return toResponse(repository.save(item));
+    }
+
+    // Xóa món thì xóa luôn ảnh và size của nó (cùng một transaction)
+    @Transactional
+    public void delete(Long id) {
+        MenuItem item = findEntity(id);
+        imageRepository.deleteByMenuItemId(id);
+        sizeRepository.deleteByMenuItemId(id);
+        repository.delete(item);
+    }
+
+    /** Dùng chung cho các service con (size, ảnh): ném 404 nếu món không tồn tại. */
+    public MenuItem findEntity(Long id) {
+        return repository.findById(id).orElseThrow(() ->
+                new ResourceNotFoundException("Không tìm thấy đồ uống id = " + id));
+    }
+
+    // ---------------- helper ----------------
+
+    private void apply(MenuItem item, MenuItemRequest request) {
+        Category category = categoryRepository.findById(request.categoryId()).orElseThrow(() ->
+                new BadRequestException("Loại đồ uống id = " + request.categoryId() + " không tồn tại"));
+        item.setName(request.name().trim());
+        item.setDescription(request.description());
+        item.setPrice(request.price());
+        item.setImageUrl(request.imageUrl());
+        item.setAvailable(request.available() == null || request.available());
+        item.setCategory(category);
+    }
+
+    private MenuItemResponse toResponse(MenuItem item) {
+        List<MenuItemSizeResponse> sizes = sizeRepository.findByMenuItemId(item.getId())
+                .stream().map(MenuItemSizeResponse::from).toList();
+        return MenuItemResponse.from(item, sizes);
+    }
+
+    // Lấy size của cả danh sách bằng 1 truy vấn (tránh N+1)
+    private List<MenuItemResponse> toResponses(List<MenuItem> items) {
+        if (items.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = items.stream().map(MenuItem::getId).toList();
+        Map<Long, List<MenuItemSizeResponse>> sizesByItem = new HashMap<>();
+        for (MenuItemSize size : sizeRepository.findByMenuItemIdIn(ids)) {
+            sizesByItem.computeIfAbsent(size.getMenuItem().getId(), k -> new java.util.ArrayList<>())
+                    .add(MenuItemSizeResponse.from(size));
+        }
+        return items.stream()
+                .map(i -> MenuItemResponse.from(i, sizesByItem.getOrDefault(i.getId(), List.of())))
+                .toList();
+    }
+}

@@ -1,7 +1,8 @@
-package com.example.productservice.controller;
+package com.example.menuservice.controller;
 
-import com.example.productservice.entity.Topping;
-import com.example.productservice.service.ToppingService;
+import com.example.menuservice.dto.ToppingRequest;
+import com.example.menuservice.dto.ToppingResponse;
+import com.example.menuservice.service.ToppingService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -18,25 +19,26 @@ public class ToppingController {
         this.service = service;
     }
 
+    // GET /api/toppings?available=true
     @GetMapping
-    public List<Topping> getAll() {
-        return service.getAll();
+    public List<ToppingResponse> getAll(@RequestParam(required = false) Boolean available) {
+        return service.getAll(available);
     }
 
     @GetMapping("/{id}")
-    public Topping getById(@PathVariable Long id) {
+    public ToppingResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Topping create(@Valid @RequestBody Topping topping) {
-        return service.create(topping);
+    public ToppingResponse create(@Valid @RequestBody ToppingRequest request) {
+        return service.create(request);
     }
 
     @PutMapping("/{id}")
-    public Topping update(@PathVariable Long id, @Valid @RequestBody Topping topping) {
-        return service.update(id, topping);
+    public ToppingResponse update(@PathVariable Long id, @Valid @RequestBody ToppingRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

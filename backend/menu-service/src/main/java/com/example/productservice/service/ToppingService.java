@@ -1,10 +1,12 @@
-package com.example.productservice.service;
+package com.example.menuservice.service;
 
-import com.example.productservice.entity.Topping;
-import com.example.productservice.repository.ToppingRepository;
-import org.springframework.http.HttpStatus;
+import com.example.menuservice.dto.ToppingRequest;
+import com.example.menuservice.dto.ToppingResponse;
+import com.example.menuservice.entity.Topping;
+import com.example.menuservice.exception.ConflictException;
+import com.example.menuservice.exception.ResourceNotFoundException;
+import com.example.menuservice.repository.ToppingRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -17,30 +19,49 @@ public class ToppingService {
         this.repository = repository;
     }
 
-    public List<Topping> getAll() {
-        return repository.findAll();
+    public List<ToppingResponse> getAll(Boolean available) {
+        return repository.findAll().stream()
+                .filter(t -> available == null || t.isAvailable() == available)
+                .map(ToppingResponse::from)
+                .toList();
     }
 
-    public Topping getById(Long id) {
-        return repository.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy topping id = " + id));
+    public ToppingResponse getById(Long id) {
+        return ToppingResponse.from(findEntity(id));
     }
 
-    public Topping create(Topping topping) {
-        topping.setId(null);
-        return repository.save(topping);
+    public ToppingResponse create(ToppingRequest request) {
+        String name = request.name().trim();
+        if (repository.existsByNameIgnoreCase(name)) {
+            throw new ConflictException("Topping '" + name + "' đã tồn tại");
+        }
+        Topping topping = new Topping();
+        apply(topping, request, name);
+        return ToppingResponse.from(repository.save(topping));
     }
 
-    public Topping update(Long id, Topping data) {
-        Topping existing = getById(id);
-        existing.setName(data.getName());
-        existing.setPrice(data.getPrice());
-        existing.setAvailable(data.isAvailable());
-        return repository.save(existing);
+    public ToppingResponse update(Long id, ToppingRequest request) {
+        Topping topping = findEntity(id);
+        String name = request.name().trim();
+        if (repository.existsByNameIgnoreCaseAndIdNot(name, id)) {
+            throw new ConflictException("Topping '" + name + "' đã tồn tại");
+        }
+        apply(topping, request, name);
+        return ToppingResponse.from(repository.save(topping));
     }
 
     public void delete(Long id) {
-        repository.delete(getById(id));
+        repository.delete(findEntity(id));
+    }
+
+    private void apply(Topping topping, ToppingRequest request, String name) {
+        topping.setName(name);
+        topping.setPrice(request.price());
+        topping.setAvailable(request.available() == null || request.available());
+    }
+
+    private Topping findEntity(Long id) {
+        return repository.findById(id).orElseThrow(() ->
+                new ResourceNotFoundException("Không tìm thấy topping id = " + id));
     }
 }
