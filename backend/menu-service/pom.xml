@@ -9,10 +9,10 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.example</groupId>
-	<artifactId>product-service</artifactId>
+	<artifactId>menu-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>menu-service</name>
+	<description>Menu Service - quản lý thực đơn quán trà sữa</description>
 	<url/>
 	<licenses>
 		<license/>
