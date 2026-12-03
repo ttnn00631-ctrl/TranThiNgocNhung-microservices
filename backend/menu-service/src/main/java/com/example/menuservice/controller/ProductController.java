@@ -1,7 +1,7 @@
-package com.example.productservice.controller;
+package com.example.menuservice.controller;
 
-import com.example.productservice.entity.Product;
-import com.example.productservice.service.ProductService;
+import com.example.menuservice.entity.Product;
+import com.example.menuservice.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

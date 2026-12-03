@@ -11,8 +11,8 @@
 	<groupId>com.example</groupId>
 	<artifactId>order-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>order-service</name>
+	<description>Order Service - quản lý đơn hàng quán trà sữa</description>
 	<url/>
 	<licenses>
 		<license/>
