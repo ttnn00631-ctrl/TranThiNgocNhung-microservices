@@ -1,7 +1,6 @@
 package com.example.orderservice.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -16,7 +15,6 @@ public class Cart {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Tên khách hàng không được để trống")
     @Column(name = "customer_name", nullable = false, length = 100)
     private String customerName;
 
@@ -33,7 +31,7 @@ public class Cart {
     public Cart() {
     }
 
-    /** Tổng tiền tạm tính (chỉ để trả về JSON, không lưu DB). */
+    /** Tổng tiền tạm tính (không lưu DB). */
     public BigDecimal getTotalAmount() {
         return items.stream()
                 .map(CartItem::getSubtotal)

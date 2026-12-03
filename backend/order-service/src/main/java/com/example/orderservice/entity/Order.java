@@ -1,9 +1,6 @@
 package com.example.orderservice.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -18,12 +15,18 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Tên khách hàng không được để trống")
     @Column(name = "customer_name", nullable = false, length = 100)
     private String customerName;
 
     @Column(name = "customer_phone", length = 15)
     private String customerPhone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "order_type", nullable = false, length = 20)
+    private OrderType orderType = OrderType.TAKE_AWAY;
+
+    @Column(name = "delivery_address", length = 255)
+    private String deliveryAddress;
 
     @Column(length = 255)
     private String note;
@@ -39,8 +42,6 @@ public class Order {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    @Valid
-    @NotEmpty(message = "Đơn hàng phải có ít nhất 1 món")
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL,
             orphanRemoval = true, fetch = FetchType.EAGER)
     private List<OrderItem> items = new ArrayList<>();
@@ -63,6 +64,12 @@ public class Order {
 
     public String getCustomerPhone() { return customerPhone; }
     public void setCustomerPhone(String customerPhone) { this.customerPhone = customerPhone; }
+
+    public OrderType getOrderType() { return orderType; }
+    public void setOrderType(OrderType orderType) { this.orderType = orderType; }
+
+    public String getDeliveryAddress() { return deliveryAddress; }
+    public void setDeliveryAddress(String deliveryAddress) { this.deliveryAddress = deliveryAddress; }
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }

@@ -1,6 +1,7 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.CartItem;
+import com.example.orderservice.dto.CartItemResponse;
+import com.example.orderservice.dto.OrderItemRequest;
 import com.example.orderservice.service.CartService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -19,25 +20,25 @@ public class CartItemController {
     }
 
     @GetMapping
-    public List<CartItem> getAll(@PathVariable Long cartId) {
+    public List<CartItemResponse> getAll(@PathVariable Long cartId) {
         return service.getItems(cartId);
     }
 
     @GetMapping("/{itemId}")
-    public CartItem getById(@PathVariable Long cartId, @PathVariable Long itemId) {
+    public CartItemResponse getById(@PathVariable Long cartId, @PathVariable Long itemId) {
         return service.getItem(cartId, itemId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CartItem create(@PathVariable Long cartId, @Valid @RequestBody CartItem item) {
-        return service.addItem(cartId, item);
+    public CartItemResponse create(@PathVariable Long cartId, @Valid @RequestBody OrderItemRequest request) {
+        return service.addItem(cartId, request);
     }
 
     @PutMapping("/{itemId}")
-    public CartItem update(@PathVariable Long cartId, @PathVariable Long itemId,
-                           @Valid @RequestBody CartItem item) {
-        return service.updateItem(cartId, itemId, item);
+    public CartItemResponse update(@PathVariable Long cartId, @PathVariable Long itemId,
+                                   @Valid @RequestBody OrderItemRequest request) {
+        return service.updateItem(cartId, itemId, request);
     }
 
     @DeleteMapping("/{itemId}")

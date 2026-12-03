@@ -1,6 +1,7 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.OrderItem;
+import com.example.orderservice.dto.OrderItemRequest;
+import com.example.orderservice.dto.OrderItemResponse;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -8,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Các món (order_items) luôn nằm trong một đơn hàng cụ thể. */
+/** Các dòng đồ uống (order_items) luôn nằm trong một đơn hàng cụ thể. */
 @RestController
 @RequestMapping("/api/orders/{orderId}/items")
 public class OrderItemController {
@@ -20,25 +21,25 @@ public class OrderItemController {
     }
 
     @GetMapping
-    public List<OrderItem> getAll(@PathVariable Long orderId) {
+    public List<OrderItemResponse> getAll(@PathVariable Long orderId) {
         return service.getItems(orderId);
     }
 
     @GetMapping("/{itemId}")
-    public OrderItem getById(@PathVariable Long orderId, @PathVariable Long itemId) {
+    public OrderItemResponse getById(@PathVariable Long orderId, @PathVariable Long itemId) {
         return service.getItem(orderId, itemId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderItem create(@PathVariable Long orderId, @Valid @RequestBody OrderItem item) {
-        return service.addItem(orderId, item);
+    public OrderItemResponse create(@PathVariable Long orderId, @Valid @RequestBody OrderItemRequest request) {
+        return service.addItem(orderId, request);
     }
 
     @PutMapping("/{itemId}")
-    public OrderItem update(@PathVariable Long orderId, @PathVariable Long itemId,
-                            @Valid @RequestBody OrderItem item) {
-        return service.updateItem(orderId, itemId, item);
+    public OrderItemResponse update(@PathVariable Long orderId, @PathVariable Long itemId,
+                                    @Valid @RequestBody OrderItemRequest request) {
+        return service.updateItem(orderId, itemId, request);
     }
 
     @DeleteMapping("/{itemId}")

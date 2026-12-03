@@ -1,11 +1,6 @@
 package com.example.orderservice.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
 
@@ -17,30 +12,27 @@ public class CartItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @JsonIgnore
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "cart_id", nullable = false)
     private Cart cart;
 
-    @NotNull(message = "productId không được để trống")
-    @Column(name = "product_id", nullable = false)
-    private Long productId;
+    @Column(name = "menu_item_id", nullable = false)
+    private Long menuItemId;
 
-    @NotBlank(message = "Tên sản phẩm không được để trống")
-    @Column(name = "product_name", nullable = false, length = 150)
-    private String productName;
+    @Column(name = "item_name", nullable = false, length = 150)
+    private String itemName;
 
-    @NotNull(message = "Đơn giá không được để trống")
-    @PositiveOrZero(message = "Đơn giá không được âm")
     @Column(name = "unit_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal unitPrice;
 
-    @Min(value = 1, message = "Số lượng phải từ 1 trở lên")
     @Column(nullable = false)
     private int quantity;
 
     @Column(name = "size_name", length = 20)
-    private String size;
+    private String sizeName;
+
+    @Column(length = 255)
+    private String toppings;
 
     @Column(length = 255)
     private String note;
@@ -61,11 +53,11 @@ public class CartItem {
     public Cart getCart() { return cart; }
     public void setCart(Cart cart) { this.cart = cart; }
 
-    public Long getProductId() { return productId; }
-    public void setProductId(Long productId) { this.productId = productId; }
+    public Long getMenuItemId() { return menuItemId; }
+    public void setMenuItemId(Long menuItemId) { this.menuItemId = menuItemId; }
 
-    public String getProductName() { return productName; }
-    public void setProductName(String productName) { this.productName = productName; }
+    public String getItemName() { return itemName; }
+    public void setItemName(String itemName) { this.itemName = itemName; }
 
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
@@ -73,8 +65,11 @@ public class CartItem {
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public String getSize() { return size; }
-    public void setSize(String size) { this.size = size; }
+    public String getSizeName() { return sizeName; }
+    public void setSizeName(String sizeName) { this.sizeName = sizeName; }
+
+    public String getToppings() { return toppings; }
+    public void setToppings(String toppings) { this.toppings = toppings; }
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }

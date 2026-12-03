@@ -1,11 +1,11 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.Order;
+import com.example.orderservice.dto.*;
 import com.example.orderservice.entity.OrderStatus;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,31 +20,37 @@ public class OrderController {
         this.service = service;
     }
 
+    // GET /api/orders/menu-items/1  -> kiểm tra giao tiếp Order Service -> Menu Service
+    @GetMapping("/menu-items/{id}")
+    public MenuItemResponse getMenuItem(@PathVariable Long id) {
+        return service.getMenuItem(id);
+    }
+
     // GET /api/orders?status=PENDING
     @GetMapping
-    public List<Order> getAll(@RequestParam(required = false) OrderStatus status) {
+    public List<OrderResponse> getAll(@RequestParam(required = false) OrderStatus status) {
         return service.getAll(status);
     }
 
     @GetMapping("/{id}")
-    public Order getById(@PathVariable Long id) {
+    public OrderResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
+    // Quy trình đặt hàng liên Microservice (201 Created)
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Order create(@Valid @RequestBody Order order) {
-        return service.create(order);
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createOrder(request));
     }
 
     @PutMapping("/{id}")
-    public Order update(@PathVariable Long id, @Valid @RequestBody Order order) {
-        return service.update(id, order);
+    public OrderResponse update(@PathVariable Long id, @Valid @RequestBody OrderUpdateRequest request) {
+        return service.update(id, request);
     }
 
-    // PATCH /api/orders/{id}/status   body: {"status": "PREPARING"}
+    // PATCH /api/orders/{id}/status   body: {"status": "CONFIRMED"}
     @PatchMapping("/{id}/status")
-    public Order updateStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest request) {
+    public OrderResponse updateStatus(@PathVariable Long id, @Valid @RequestBody OrderStatusRequest request) {
         return service.updateStatus(id, request.status());
     }
 
@@ -52,8 +58,5 @@ public class OrderController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
-    }
-
-    public record StatusRequest(@NotNull(message = "status không được để trống") OrderStatus status) {
     }
 }

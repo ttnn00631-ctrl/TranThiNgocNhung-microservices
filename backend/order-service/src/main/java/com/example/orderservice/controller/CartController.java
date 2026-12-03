@@ -1,7 +1,9 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.Cart;
-import com.example.orderservice.entity.Order;
+import com.example.orderservice.dto.CartRequest;
+import com.example.orderservice.dto.CartResponse;
+import com.example.orderservice.dto.CheckoutRequest;
+import com.example.orderservice.dto.OrderResponse;
 import com.example.orderservice.service.CartService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,24 +22,24 @@ public class CartController {
     }
 
     @GetMapping
-    public List<Cart> getAll() {
+    public List<CartResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Cart getById(@PathVariable Long id) {
+    public CartResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Cart create(@Valid @RequestBody Cart cart) {
-        return service.create(cart);
+    public CartResponse create(@Valid @RequestBody CartRequest request) {
+        return service.create(request);
     }
 
     @PutMapping("/{id}")
-    public Cart update(@PathVariable Long id, @Valid @RequestBody Cart cart) {
-        return service.update(id, cart);
+    public CartResponse update(@PathVariable Long id, @Valid @RequestBody CartRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
@@ -46,13 +48,10 @@ public class CartController {
         service.delete(id);
     }
 
-    // POST /api/carts/{id}/checkout   body (tùy chọn): {"note": "Ít đá"}
+    // POST /api/carts/{id}/checkout   body: {"orderType": "TAKE_AWAY", "note": "..."}
     @PostMapping("/{id}/checkout")
     @ResponseStatus(HttpStatus.CREATED)
-    public Order checkout(@PathVariable Long id, @RequestBody(required = false) CheckoutRequest request) {
-        return service.checkout(id, request != null ? request.note() : null);
-    }
-
-    public record CheckoutRequest(String note) {
+    public OrderResponse checkout(@PathVariable Long id, @Valid @RequestBody CheckoutRequest request) {
+        return service.checkout(id, request);
     }
 }
