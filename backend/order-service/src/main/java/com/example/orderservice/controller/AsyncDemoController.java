@@ -3,7 +3,6 @@ package com.example.orderservice.controller;
 import com.example.orderservice.service.EmailService;
 import org.springframework.web.bind.annotation.*;
 
-/** Controller mô phỏng cho Lab 4 (Câu A và Câu C). */
 @RestController
 @RequestMapping("/api/demo")
 public class AsyncDemoController {
