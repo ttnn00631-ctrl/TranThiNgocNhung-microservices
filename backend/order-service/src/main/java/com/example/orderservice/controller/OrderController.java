@@ -2,6 +2,7 @@ package com.example.orderservice.controller;
 
 import com.example.orderservice.dto.*;
 import com.example.orderservice.entity.OrderStatus;
+import com.example.orderservice.messaging.OrderEventProducer;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,10 +16,13 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService service;
+    private final OrderEventProducer orderEventProducer;
 
-    public OrderController(OrderService service) {
-        this.service = service;
-    }
+
+    public OrderController(OrderService service, OrderEventProducer orderEventProducer) {
+    this.service = service;
+    this.orderEventProducer = orderEventProducer;
+}
 
     // GET /api/orders/menu-items/1  -> kiểm tra giao tiếp Order Service -> Menu Service
     @GetMapping("/menu-items/{id}")
@@ -38,10 +42,12 @@ public class OrderController {
     }
 
     // Quy trình đặt hàng liên Microservice (201 Created)
-    @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createOrder(request));
-    }
+  @PostMapping
+public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderRequest request) {
+    OrderResponse order = service.createOrder(request);   // RestClient -> Menu + lưu đơn (đồng bộ)
+    orderEventProducer.sendOrderCreated(order);           // RabbitMQ (bất đồng bộ)
+    return ResponseEntity.status(HttpStatus.CREATED).body(order);
+}
 
     @PutMapping("/{id}")
     public OrderResponse update(@PathVariable Long id, @Valid @RequestBody OrderUpdateRequest request) {
