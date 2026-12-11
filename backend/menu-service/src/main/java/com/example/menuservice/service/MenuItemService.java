@@ -81,6 +81,13 @@ public class MenuItemService {
         repository.delete(item);
     }
 
+    @Transactional
+    public void increaseSoldCount(Long menuItemId, int quantity) {
+        if (repository.increaseSoldCount(menuItemId, quantity) == 0) {
+            throw new ResourceNotFoundException("Không tìm thấy đồ uống id = " + menuItemId);
+        }
+    }
+
     /** Dùng chung cho các service con (size, ảnh): ném 404 nếu món không tồn tại. */
     public MenuItem findEntity(Long id) {
         return repository.findById(id).orElseThrow(() ->

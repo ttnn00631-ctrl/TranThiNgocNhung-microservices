@@ -12,6 +12,7 @@ public record MenuItemResponse(
         BigDecimal price,
         String imageUrl,
         boolean available,
+        int soldCount,
         Long categoryId,
         String categoryName,
         List<MenuItemSizeResponse> sizes
@@ -19,6 +20,6 @@ public record MenuItemResponse(
     public static MenuItemResponse from(MenuItem m, List<MenuItemSizeResponse> sizes) {
         return new MenuItemResponse(
                 m.getId(), m.getName(), m.getDescription(), m.getPrice(), m.getImageUrl(),
-                m.isAvailable(), m.getCategory().getId(), m.getCategory().getName(), sizes);
+                m.isAvailable(), m.getSoldCount(), m.getCategory().getId(), m.getCategory().getName(), sizes);
     }
 }

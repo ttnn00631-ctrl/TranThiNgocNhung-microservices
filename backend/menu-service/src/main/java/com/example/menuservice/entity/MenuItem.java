@@ -29,6 +29,8 @@ public class MenuItem {
     // true = đang bán, false = tạm hết
     @Column(nullable = false)
     private boolean available = true;
+    @Column(name = "sold_count", nullable = false, columnDefinition = "int not null default 0")
+    private int soldCount = 0;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "category_id", nullable = false)
@@ -57,4 +59,8 @@ public class MenuItem {
 
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }
+    
+    public int getSoldCount() { return soldCount; }
+    public void setSoldCount(int soldCount) { this.soldCount = soldCount; }
 }
+
