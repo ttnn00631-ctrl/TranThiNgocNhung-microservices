@@ -103,7 +103,9 @@ public class OrderService {
     }
 
     public void delete(Long id) {
-        orderRepository.delete(findEntity(id));
+        Order order = findEntity(id);
+        ensureEditable(order);
+        orderRepository.delete(order);
     }
 
     // ===================== CRUD món trong đơn =====================

@@ -5,7 +5,6 @@ export default function Footer() {
         <p>
           🧋 <strong>Trà Sữa Nhung</strong> – pha mới mỗi ngày, giao nhanh trong 30 phút
         </p>
-        <p className="muted">Lập trình Web 3 – Spring Boot &amp; Microservices · Lab 03</p>
       </div>
     </footer>
   );

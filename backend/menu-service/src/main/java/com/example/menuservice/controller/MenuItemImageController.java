@@ -5,7 +5,9 @@ import com.example.menuservice.dto.MenuItemImageResponse;
 import com.example.menuservice.service.MenuItemImageService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -34,6 +36,14 @@ public class MenuItemImageController {
     public MenuItemImageResponse create(@PathVariable Long menuItemId,
                                         @Valid @RequestBody MenuItemImageRequest request) {
         return service.create(menuItemId, request);
+    }
+
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public MenuItemImageResponse upload(@PathVariable Long menuItemId,
+                                        @RequestParam("file") MultipartFile file,
+                                        @RequestParam(defaultValue = "false") Boolean primaryImage) {
+        return service.create(menuItemId, file, primaryImage);
     }
 
     @PutMapping("/{id}")

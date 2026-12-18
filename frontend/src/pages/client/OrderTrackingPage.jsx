@@ -7,6 +7,7 @@ import { useToast } from "../../context/ToastContext";
 import { ORDER_FLOW, ORDER_STATUS } from "../../utils/format";
 import OrderDetail from "../../components/OrderDetail";
 import StatusBadge from "../../components/StatusBadge";
+import ConfirmDialog from "../../components/ConfirmDialog";
 
 export default function OrderTrackingPage() {
   const { id } = useParams();
@@ -17,6 +18,7 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [cancelConfirm, setCancelConfirm] = useState(false);
 
   const recent = cartService.getRememberedOrders();
 
@@ -57,9 +59,9 @@ export default function OrderTrackingPage() {
 
   // Khách chỉ được hủy khi đơn chưa vào pha chế
   const handleCancel = async () => {
-    if (!window.confirm("Bạn có chắc muốn hủy đơn này?")) return;
     try {
       setOrder(await orderService.updateStatus(order.id, "CANCELLED"));
+      setCancelConfirm(false);
       toast.success("Đã hủy đơn hàng");
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -121,12 +123,21 @@ export default function OrderTrackingPage() {
           <OrderDetail order={order} />
 
           {(order.status === "PENDING" || order.status === "CONFIRMED") && (
-            <button type="button" className="btn btn-danger-ghost" onClick={handleCancel}>
+            <button type="button" className="btn btn-danger-ghost" onClick={() => setCancelConfirm(true)}>
               Hủy đơn hàng
             </button>
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={cancelConfirm}
+        title="Xác nhận hủy đơn"
+        message={order ? `Bạn có chắc muốn hủy đơn #${order.id}?` : ""}
+        confirmText="Hủy đơn"
+        danger
+        onClose={() => setCancelConfirm(false)}
+        onConfirm={handleCancel}
+      />
     </div>
   );
 }

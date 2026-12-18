@@ -4,6 +4,8 @@ import com.example.menuservice.config.RabbitMQConfig;
 import com.example.menuservice.dto.OrderCreatedMessage;
 import com.example.menuservice.exception.ResourceNotFoundException;
 import com.example.menuservice.service.MenuItemService;
+import com.example.menuservice.entity.ProcessedOrderEvent;
+import com.example.menuservice.repository.ProcessedOrderEventRepository;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
@@ -13,9 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrderCreatedConsumer {
 
     private final MenuItemService menuItemService;
+    private final ProcessedOrderEventRepository processedOrderEventRepository;
 
-    public OrderCreatedConsumer(MenuItemService menuItemService) {
+    public OrderCreatedConsumer(MenuItemService menuItemService,
+                                ProcessedOrderEventRepository processedOrderEventRepository) {
         this.menuItemService = menuItemService;
+        this.processedOrderEventRepository = processedOrderEventRepository;
     }
 
     @Transactional
@@ -25,6 +30,10 @@ public class OrderCreatedConsumer {
         System.out.println("Consumer Thread: " + Thread.currentThread().getName());
 
         validate(message);
+        if (processedOrderEventRepository.existsByOrderId(message.orderId())) {
+            System.out.println("Consumer - Bỏ qua message trùng lặp của đơn " + message.orderId());
+            return;
+        }
 
         try {
             for (OrderCreatedMessage.Item item : message.items()) {
@@ -32,6 +41,7 @@ public class OrderCreatedConsumer {
                 System.out.println("Consumer - Đồ uống " + item.menuItemId()
                         + " +" + item.quantity() + " ly");
             }
+            processedOrderEventRepository.save(new ProcessedOrderEvent(message.orderId()));
         } catch (ResourceNotFoundException ex) {
             throw new AmqpRejectAndDontRequeueException(ex.getMessage(), ex);
         }

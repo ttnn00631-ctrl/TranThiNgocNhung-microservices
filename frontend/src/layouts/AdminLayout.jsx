@@ -1,14 +1,16 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
+import { getCurrentUser } from "../services/authService";
 
 const MENU = [
-  { to: "/admin", label: "Tổng quan", icon: "📊", end: true },
-  { to: "/admin/orders", label: "Đơn hàng", icon: "🧾" },
-  { to: "/admin/menu-items", label: "Đồ uống", icon: "🧋" },
-  { to: "/admin/categories", label: "Loại đồ uống", icon: "🗂️" },
-  { to: "/admin/toppings", label: "Topping", icon: "🍡" },
+  { to: "/admin", label: "Tổng quan", end: true },
+  { to: "/admin/orders", label: "Đơn hàng" },
+  { to: "/admin/menu-items", label: "Đồ uống" },
+  { to: "/admin/categories", label: "Loại đồ uống" },
+  { to: "/admin/toppings", label: "Topping" },
 ];
 
 export default function AdminLayout() {
+  const currentUser = getCurrentUser();
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
@@ -23,13 +25,15 @@ export default function AdminLayout() {
               end={m.end}
               className={({ isActive }) => (isActive ? "admin-link active" : "admin-link")}
             >
-              <span className="admin-link-icon">{m.icon}</span>
               {m.label}
             </NavLink>
           ))}
         </nav>
+        <div className="admin-link" style={{ marginTop: "auto", cursor: "default" }}>
+          {currentUser.fullName} ({currentUser.role})
+        </div>
         <Link to="/" className="admin-link admin-back">
-          <span className="admin-link-icon">↩</span> Về trang khách hàng
+          Về trang khách hàng
         </Link>
       </aside>
 

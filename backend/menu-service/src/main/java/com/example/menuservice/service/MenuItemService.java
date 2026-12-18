@@ -41,13 +41,13 @@ public class MenuItemService {
         boolean hasKeyword = keyword != null && !keyword.isBlank();
         List<MenuItem> items;
         if (categoryId != null && hasKeyword) {
-            items = repository.findByCategoryIdAndNameContainingIgnoreCase(categoryId, keyword.trim());
+            items = repository.findByCategoryIdAndNameContainingIgnoreCaseAndDeletedFalse(categoryId, keyword.trim());
         } else if (categoryId != null) {
-            items = repository.findByCategoryId(categoryId);
+            items = repository.findByCategoryIdAndDeletedFalse(categoryId);
         } else if (hasKeyword) {
-            items = repository.findByNameContainingIgnoreCase(keyword.trim());
+            items = repository.findByNameContainingIgnoreCaseAndDeletedFalse(keyword.trim());
         } else {
-            items = repository.findAll();
+            items = repository.findByDeletedFalse();
         }
         if (available != null) {
             items = items.stream().filter(i -> i.isAvailable() == available).toList();
@@ -72,13 +72,29 @@ public class MenuItemService {
         return toResponse(repository.save(item));
     }
 
-    // Xóa món thì xóa luôn ảnh và size của nó (cùng một transaction)
+    @Transactional(readOnly = true)
+    public List<MenuItemResponse> getDeleted() {
+        return toResponses(repository.findByDeletedTrue());
+    }
+
+    // Chuyển món vào thùng rác; giữ nguyên size, ảnh và dữ liệu để khôi phục
     @Transactional
     public void delete(Long id) {
         MenuItem item = findEntity(id);
-        imageRepository.deleteByMenuItemId(id);
-        sizeRepository.deleteByMenuItemId(id);
-        repository.delete(item);
+        item.setAvailableBeforeDeleted(item.isAvailable());
+        item.setDeleted(true);
+        item.setAvailable(false);
+        repository.save(item);
+    }
+
+    @Transactional
+    public MenuItemResponse restore(Long id) {
+        MenuItem item = repository.findById(id).orElseThrow(() ->
+                new ResourceNotFoundException("Không tìm thấy đồ uống id = " + id));
+        item.setDeleted(false);
+        item.setAvailable(item.getAvailableBeforeDeleted() == null || item.getAvailableBeforeDeleted());
+        item.setAvailableBeforeDeleted(null);
+        return toResponse(repository.save(item));
     }
 
     @Transactional
@@ -90,8 +106,12 @@ public class MenuItemService {
 
     /** Dùng chung cho các service con (size, ảnh): ném 404 nếu món không tồn tại. */
     public MenuItem findEntity(Long id) {
-        return repository.findById(id).orElseThrow(() ->
+        MenuItem item = repository.findById(id).orElseThrow(() ->
                 new ResourceNotFoundException("Không tìm thấy đồ uống id = " + id));
+        if (item.isDeleted()) {
+            throw new ResourceNotFoundException("Đồ uống id = " + id + " đang ở thùng rác");
+        }
+        return item;
     }
 
     // ---------------- helper ----------------

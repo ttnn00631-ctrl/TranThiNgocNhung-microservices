@@ -7,6 +7,7 @@ import PageHeader from "../../components/PageHeader";
 import Modal from "../../components/Modal";
 import FormField from "../../components/FormField";
 import { EmptyBox, ErrorBox, Loading } from "../../components/Loading";
+import ConfirmDialog from "../../components/ConfirmDialog";
 
 const EMPTY = { name: "", description: "" };
 
@@ -16,9 +17,15 @@ function CategoryForm({ category, onClose, onSaved }) {
   const [form, setForm] = useState({ name: category.name, description: category.description || "" });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setConfirmOpen(true);
+  }
+
+  async function saveConfirmed() {
+    setConfirmOpen(false);
     setSaving(true);
     setErrors({});
     try {
@@ -62,6 +69,14 @@ function CategoryForm({ category, onClose, onSaved }) {
           />
         </FormField>
       </form>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={isEdit ? "Xác nhận cập nhật loại" : "Xác nhận thêm loại"}
+        message={isEdit ? `Cập nhật loại "${form.name}"?` : `Thêm loại "${form.name}"?`}
+        confirmText={isEdit ? "Cập nhật" : "Thêm"}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={saveConfirmed}
+      />
     </Modal>
   );
 }
@@ -70,11 +85,12 @@ export default function CategoriesPage() {
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(() => categoryService.getAll());
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   async function handleDelete(c) {
-    if (!window.confirm(`Xóa loại "${c.name}"?`)) return;
     try {
       await categoryService.remove(c.id);
+      setDeleteTarget(null);
       toast.success("Đã xóa loại đồ uống");
       reload();
     } catch (err) {
@@ -116,7 +132,7 @@ export default function CategoriesPage() {
                     <button type="button" className="link-btn" onClick={() => setEditing(c)}>
                       Sửa
                     </button>
-                    <button type="button" className="link-btn danger" onClick={() => handleDelete(c)}>
+                    <button type="button" className="link-btn danger" onClick={() => setDeleteTarget(c)}>
                       Xóa
                     </button>
                   </td>
@@ -137,6 +153,15 @@ export default function CategoriesPage() {
           }}
         />
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xác nhận xóa loại"
+        message={deleteTarget ? `Bạn có chắc muốn xóa loại "${deleteTarget.name}"?` : ""}
+        confirmText="Xóa"
+        danger
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
     </div>
   );
 }

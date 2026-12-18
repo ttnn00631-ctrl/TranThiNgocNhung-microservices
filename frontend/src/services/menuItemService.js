@@ -9,6 +9,8 @@ export const menuItemService = {
   remove: async (id) => {
     await menuApi.delete(`/menu-items/${id}`);
   },
+  getTrash: async () => (await menuApi.get("/menu-items/trash")).data,
+  restore: async (id) => (await menuApi.post(`/menu-items/${id}/restore`)).data,
 
   // ---- size ----
   getSizes: async (id) => (await menuApi.get(`/menu-items/${id}/sizes`)).data,
@@ -22,6 +24,14 @@ export const menuItemService = {
   // ---- ảnh ----
   getImages: async (id) => (await menuApi.get(`/menu-items/${id}/images`)).data,
   addImage: async (id, data) => (await menuApi.post(`/menu-items/${id}/images`, data)).data,
+  uploadImage: async (id, file, primaryImage = false) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("primaryImage", String(primaryImage));
+    return (await menuApi.post(`/menu-items/${id}/images/upload`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })).data;
+  },
   updateImage: async (id, imageId, data) =>
     (await menuApi.put(`/menu-items/${id}/images/${imageId}`, data)).data,
   removeImage: async (id, imageId) => {

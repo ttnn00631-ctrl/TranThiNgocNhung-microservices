@@ -14,11 +14,14 @@ export default function DrinkImage({ src, alt = "", seed = 0, className = "" }) 
 
   useEffect(() => setFailed(false), [src]);
 
-  if (src && !failed) {
+  const menuOrigin = (import.meta.env.VITE_MENU_API_URL || "http://localhost:8081/api").replace(/\/api\/?$/, "");
+  const resolvedSrc = src?.startsWith("/uploads/") ? `${menuOrigin}${src}` : src;
+
+  if (resolvedSrc && !failed) {
     return (
       <img
         className={`drink-img ${className}`}
-        src={src}
+        src={resolvedSrc}
         alt={alt}
         loading="lazy"
         onError={() => setFailed(true)}

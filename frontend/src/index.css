@@ -2,25 +2,25 @@
    Trà Sữa Nhung – giao diện Client + Admin
    ============================================================ */
 :root {
-  --bg: #fcf7f0;
+  --bg: #f7f8fa;
   --surface: #ffffff;
-  --ink: #2f221b;
-  --muted: #86746a;
-  --line: #eadfd2;
-  --brand: #b5683a;
-  --brand-dark: #8f4d25;
-  --brand-soft: #f6e6d6;
-  --matcha: #4f7a5a;
-  --matcha-soft: #e2eedf;
+  --ink: #20242a;
+  --muted: #737b86;
+  --line: #dde2e8;
+  --brand: #4f46e5;
+  --brand-dark: #3730a3;
+  --brand-soft: #eef0ff;
+  --matcha: #26845a;
+  --matcha-soft: #e5f4ec;
   --warn: #c98a1b;
   --warn-soft: #fbefd0;
   --info: #3e6fb0;
   --info-soft: #e1ecf8;
   --bad: #b8433a;
   --bad-soft: #f8e1de;
-  --radius: 14px;
-  --shadow: 0 6px 24px rgba(77, 45, 22, 0.08);
-  --shadow-sm: 0 2px 8px rgba(77, 45, 22, 0.07);
+  --radius: 10px;
+  --shadow: 0 4px 16px rgba(32, 36, 42, 0.08);
+  --shadow-sm: 0 1px 4px rgba(32, 36, 42, 0.06);
   font-family: "Segoe UI", "Be Vietnam Pro", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--ink);
   line-height: 1.5;
@@ -348,3 +348,49 @@ textarea.input { resize: vertical; }
   .modal-foot { flex-wrap: wrap; }
   .timeline li { font-size: 0.68rem; }
 }
+
+/* ---------- bố cục đơn giản ---------- */
+.hero {
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+}
+.hero-inner { min-height: 280px; }
+.hero-cup {
+  width: 150px;
+  height: 150px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 2.2rem;
+  font-weight: 800;
+  filter: none;
+  animation: none;
+}
+.hero-bubble { display: none; }
+.menu-card,
+.step,
+.stat,
+.card {
+  box-shadow: none;
+  border-radius: var(--radius);
+}
+.menu-card:hover,
+.cat-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+.brand-logo {
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.site-header { background: #fff; }
+.nav-link.active,
+.chip-btn.on,
+.btn-primary { box-shadow: none; }
+.site-footer { background: #20242a; }
+.admin-sidebar { background: #20242a; }

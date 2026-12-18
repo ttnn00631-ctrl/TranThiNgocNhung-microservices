@@ -27,9 +27,19 @@ public class MenuItemController {
         return service.getAll(categoryId, keyword, available);
     }
 
+    @GetMapping("/trash")
+    public List<MenuItemResponse> getTrash() {
+        return service.getDeleted();
+    }
+
     @GetMapping("/{id}")
     public MenuItemResponse getById(@PathVariable Long id) {
         return service.getById(id);
+    }
+
+    @PostMapping("/{id}/restore")
+    public MenuItemResponse restore(@PathVariable Long id) {
+        return service.restore(id);
     }
 
     @PostMapping

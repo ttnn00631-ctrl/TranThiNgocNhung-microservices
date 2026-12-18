@@ -9,6 +9,7 @@ import PageHeader from "../../components/PageHeader";
 import Modal from "../../components/Modal";
 import FormField from "../../components/FormField";
 import DrinkImage from "../../components/DrinkImage";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { EmptyBox, ErrorBox, Loading } from "../../components/Loading";
 
 const EMPTY = { name: "", description: "", price: "", imageUrl: "", available: true, categoryId: "" };
@@ -27,11 +28,19 @@ function MenuItemForm({ item, categories, onClose, onSaved }) {
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(item.imageUrl || "");
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const set = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }));
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setConfirmOpen(true);
+  }
+
+  async function saveConfirmed() {
+    setConfirmOpen(false);
     setSaving(true);
     setErrors({});
     const payload = {
@@ -41,8 +50,12 @@ function MenuItemForm({ item, categories, onClose, onSaved }) {
       imageUrl: form.imageUrl.trim() || null,
     };
     try {
-      if (isEdit) await menuItemService.update(item.id, payload);
-      else await menuItemService.create(payload);
+      let saved;
+      if (isEdit) saved = await menuItemService.update(item.id, payload);
+      else saved = await menuItemService.create(payload);
+      if (imageFile) {
+        await menuItemService.uploadImage(saved.id, imageFile, true);
+      }
       toast.success(isEdit ? "Đã cập nhật đồ uống" : "Đã thêm đồ uống");
       onSaved();
     } catch (err) {
@@ -90,14 +103,34 @@ function MenuItemForm({ item, categories, onClose, onSaved }) {
         <FormField label="Mô tả" error={errors.description}>
           <textarea className="input" rows={3} value={form.description} onChange={set("description")} />
         </FormField>
-        <FormField label="Đường dẫn ảnh" error={errors.imageUrl} hint="Có thể để trống hoặc quản lý ở mục Size & ảnh">
-          <input className="input" value={form.imageUrl} onChange={set("imageUrl")} placeholder="https://..." />
+        <FormField label="Ảnh đồ uống" error={errors.imageUrl} hint="Chọn file ảnh từ máy tính">
+          {imagePreview && (
+            <DrinkImage src={imagePreview} alt="" seed={item.id || 0} className="thumb" />
+          )}
+          <input
+            className="input"
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0] || null;
+              setImageFile(file);
+              setImagePreview(file ? URL.createObjectURL(file) : item.imageUrl || "");
+            }}
+          />
         </FormField>
         <label className="check">
           <input type="checkbox" checked={form.available} onChange={(e) => setForm({ ...form, available: e.target.checked })} />
           Đang bán (bỏ chọn nếu tạm hết)
         </label>
       </form>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={isEdit ? "Xác nhận cập nhật đồ uống" : "Xác nhận thêm đồ uống"}
+        message={isEdit ? `Cập nhật thông tin "${form.name}"?` : `Thêm "${form.name}" vào thực đơn?`}
+        confirmText={isEdit ? "Cập nhật" : "Thêm"}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={saveConfirmed}
+      />
     </Modal>
   );
 }
@@ -133,7 +166,6 @@ function SizesSection({ item }) {
   }
 
   async function handleDelete(size) {
-    if (!window.confirm(`Xóa size ${size.sizeName}?`)) return;
     try {
       await menuItemService.removeSize(item.id, size.id);
       toast.success("Đã xóa size");
@@ -220,16 +252,17 @@ function SizesSection({ item }) {
 function ImagesSection({ item, onChanged }) {
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(() => menuItemService.getImages(item.id), [item.id]);
-  const [form, setForm] = useState({ imageUrl: "", primaryImage: false });
+  const [form, setForm] = useState({ file: null, primaryImage: false });
   const [errors, setErrors] = useState({});
 
   async function handleSubmit(e) {
     e.preventDefault();
     setErrors({});
     try {
-      await menuItemService.addImage(item.id, form);
+      if (!form.file) throw new Error("Vui lòng chọn file ảnh");
+      await menuItemService.uploadImage(item.id, form.file, form.primaryImage);
       toast.success("Đã thêm ảnh");
-      setForm({ imageUrl: "", primaryImage: false });
+      setForm({ file: null, primaryImage: false });
       reload();
       onChanged();
     } catch (err) {
@@ -250,7 +283,6 @@ function ImagesSection({ item, onChanged }) {
   }
 
   async function handleDelete(img) {
-    if (!window.confirm("Xóa ảnh này?")) return;
     try {
       await menuItemService.removeImage(item.id, img.id);
       toast.success("Đã xóa ảnh");
@@ -290,9 +322,9 @@ function ImagesSection({ item, onChanged }) {
         <FormField error={errors.imageUrl}>
           <input
             className="input"
-            placeholder="https://... (đường dẫn ảnh)"
-            value={form.imageUrl}
-            onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+            type="file"
+            accept="image/*"
+            onChange={(e) => setForm({ ...form, file: e.target.files?.[0] || null })}
           />
         </FormField>
         <label className="check">
@@ -325,13 +357,20 @@ export default function MenuItemsPage() {
 
   const [editing, setEditing] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const trash = useFetch(
+    () => menuItemService.getTrash(),
+    [trashOpen]
+  );
 
   async function handleDelete(item) {
-    if (!window.confirm(`Xóa đồ uống "${item.name}"? Size và ảnh của món cũng bị xóa.`)) return;
     try {
       await menuItemService.remove(item.id);
+      setDeleteTarget(null);
       toast.success("Đã xóa đồ uống");
       reload();
+      trash.reload();
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
@@ -347,6 +386,9 @@ export default function MenuItemsPage() {
           onClick={() => setEditing(EMPTY)}
         >
           + Thêm đồ uống
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={() => setTrashOpen(true)}>
+          Thùng rác
         </button>
       </PageHeader>
 
@@ -402,7 +444,7 @@ export default function MenuItemsPage() {
                     <button type="button" className="link-btn" onClick={() => setEditing(i)}>
                       Sửa
                     </button>
-                    <button type="button" className="link-btn danger" onClick={() => handleDelete(i)}>
+                    <button type="button" className="link-btn danger" onClick={() => setDeleteTarget(i)}>
                       Xóa
                     </button>
                   </td>
@@ -436,6 +478,58 @@ export default function MenuItemsPage() {
         >
           <SizesSection item={detail} />
           <ImagesSection item={detail} onChanged={reload} />
+        </Modal>
+      )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Chuyển đồ uống vào thùng rác"
+        message={deleteTarget ? `Bạn có chắc muốn xóa "${deleteTarget.name}"? Sản phẩm vẫn có thể khôi phục.` : ""}
+        confirmText="Chuyển vào thùng rác"
+        danger
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
+      {trashOpen && (
+        <Modal
+          wide
+          title="Thùng rác đồ uống"
+          onClose={() => setTrashOpen(false)}
+          footer={
+            <button type="button" className="btn btn-ghost" onClick={() => setTrashOpen(false)}>
+              Đóng
+            </button>
+          }
+        >
+          {trash.loading && <Loading />}
+          {trash.data && trash.data.length === 0 && <EmptyBox text="Thùng rác trống." />}
+          {trash.data && trash.data.length > 0 && (
+            <div className="card table-card">
+              <table className="table">
+                <tbody>
+                  {trash.data.map((item) => (
+                    <tr key={item.id}>
+                      <td><DrinkImage src={item.imageUrl} alt={item.name} seed={item.id} className="thumb" /></td>
+                      <td><strong>{item.name}</strong></td>
+                      <td className="actions-col">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={async () => {
+                            await menuItemService.restore(item.id);
+                            toast.success(`Đã khôi phục "${item.name}"`);
+                            trash.reload();
+                            reload();
+                          }}
+                        >
+                          Khôi phục
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Modal>
       )}
     </div>

@@ -10,11 +10,15 @@ import java.util.List;
 
 public interface MenuItemRepository extends JpaRepository<MenuItem, Long> {
 
-    List<MenuItem> findByCategoryId(Long categoryId);
+    List<MenuItem> findByCategoryIdAndDeletedFalse(Long categoryId);
 
-    List<MenuItem> findByNameContainingIgnoreCase(String keyword);
+    List<MenuItem> findByNameContainingIgnoreCaseAndDeletedFalse(String keyword);
 
-    List<MenuItem> findByCategoryIdAndNameContainingIgnoreCase(Long categoryId, String keyword);
+    List<MenuItem> findByCategoryIdAndNameContainingIgnoreCaseAndDeletedFalse(Long categoryId, String keyword);
+
+    List<MenuItem> findByDeletedTrue();
+
+    List<MenuItem> findByDeletedFalse();
 
     long countByCategoryId(Long categoryId);
 

@@ -6,16 +6,18 @@ import MenuItemCard from "../../components/MenuItemCard";
 import { ErrorBox, Loading } from "../../components/Loading";
 
 const STEPS = [
-  { icon: "🧋", title: "Chọn đồ uống", text: "Xem thực đơn, chọn size, mức đường, đá và topping." },
-  { icon: "🛒", title: "Thêm vào giỏ", text: "Kiểm tra lại đơn và tổng tiền dự kiến." },
-  { icon: "✅", title: "Đặt hàng", text: "Quán xác nhận, pha chế và báo khi đồ uống sẵn sàng." },
+  { title: "Chọn đồ uống", text: "Xem thực đơn, chọn size, mức đường, đá và topping." },
+  { title: "Thêm vào giỏ", text: "Kiểm tra lại đơn và tổng tiền dự kiến." },
+  { title: "Đặt hàng", text: "Quán xác nhận, pha chế và báo khi đồ uống sẵn sàng." },
 ];
 
 export default function HomePage() {
   const navigate = useNavigate();
   const categories = useFetch(() => categoryService.getAll());
-  const featured = useFetch(() => menuItemService.getAll({ available: true }));
-
+  const featured = useFetch(async () => {
+  const items = await menuItemService.getAll({ available: true });
+  return [...items].sort((a, b) => b.soldCount - a.soldCount);
+});
   return (
     <>
       <section className="hero">
@@ -36,10 +38,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="hero-art" aria-hidden="true">
-            <div className="hero-cup">🧋</div>
-            <div className="hero-bubble b1" />
-            <div className="hero-bubble b2" />
-            <div className="hero-bubble b3" />
+            <div className="hero-cup">TS</div>
           </div>
         </div>
       </section>
@@ -62,7 +61,7 @@ export default function HomePage() {
 
       <section className="container section">
         <div className="section-head">
-          <h2 className="section-title">Món nổi bật</h2>
+          <h2 className="section-title">Món bán chạy</h2>
           <Link to="/menu" className="link-btn">
             Xem tất cả →
           </Link>
@@ -71,8 +70,8 @@ export default function HomePage() {
         {featured.error && <ErrorBox message={featured.error} onRetry={featured.reload} />}
         {featured.data && (
           <div className="menu-grid">
-            {featured.data.slice(0, 4).map((item) => (
-              <MenuItemCard key={item.id} item={item} onSelect={() => navigate("/menu")} />
+        {[...featured.data].sort((a, b) => b.soldCount - a.soldCount).slice(0, 4).map((item) => (
+                <MenuItemCard key={item.id} item={item} onSelect={() => navigate("/menu")} />
             ))}
           </div>
         )}
@@ -84,7 +83,6 @@ export default function HomePage() {
           {STEPS.map((s, idx) => (
             <div key={s.title} className="step">
               <span className="step-num">{idx + 1}</span>
-              <div className="step-icon">{s.icon}</div>
               <h3>{s.title}</h3>
               <p>{s.text}</p>
             </div>

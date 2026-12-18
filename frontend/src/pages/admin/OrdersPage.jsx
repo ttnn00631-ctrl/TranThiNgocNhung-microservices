@@ -9,6 +9,7 @@ import Modal from "../../components/Modal";
 import StatusBadge from "../../components/StatusBadge";
 import OrderDetail from "../../components/OrderDetail";
 import { EmptyBox, ErrorBox, Loading } from "../../components/Loading";
+import ConfirmDialog from "../../components/ConfirmDialog";
 
 const ACTION_LABEL = {
   CONFIRMED: "Xác nhận đơn",
@@ -24,6 +25,7 @@ export default function OrdersPage() {
   const [filter, setFilter] = useState("ALL");
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null);
 
   // Tự làm mới danh sách mỗi 20 giây để thấy đơn mới
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function OrdersPage() {
   const visible = filter === "ALL" ? orders : orders.filter((o) => o.status === filter);
 
   async function changeStatus(order, status) {
-    if (status === "CANCELLED" && !window.confirm(`Hủy đơn #${order.id}?`)) return;
+    setConfirmAction(null);
     setBusy(true);
     try {
       const updated = await orderService.updateStatus(order.id, status);
@@ -51,7 +53,7 @@ export default function OrdersPage() {
   }
 
   async function handleDelete(order) {
-    if (!window.confirm(`Xóa vĩnh viễn đơn #${order.id}?`)) return;
+    setConfirmAction(null);
     setBusy(true);
     try {
       await orderService.remove(order.id);
@@ -143,7 +145,7 @@ export default function OrdersPage() {
           onClose={() => setSelected(null)}
           footer={
             <>
-              <button type="button" className="btn btn-danger-ghost push-left" disabled={busy} onClick={() => handleDelete(selected)}>
+              <button type="button" className="btn btn-danger-ghost push-left" disabled={busy} onClick={() => setConfirmAction({ type: "delete", order: selected })}>
                 Xóa đơn
               </button>
               {NEXT_STATUS[selected.status].map((next) => (
@@ -152,7 +154,7 @@ export default function OrdersPage() {
                   key={next}
                   disabled={busy}
                   className={next === "CANCELLED" ? "btn btn-danger-ghost" : "btn btn-primary"}
-                  onClick={() => changeStatus(selected, next)}
+                  onClick={() => setConfirmAction({ type: "status", order: selected, status: next })}
                 >
                   {ACTION_LABEL[next]}
                 </button>
@@ -163,6 +165,25 @@ export default function OrdersPage() {
           <OrderDetail order={selected} />
         </Modal>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.type === "delete" ? "Xác nhận xóa đơn" : "Xác nhận thay đổi trạng thái"}
+        message={
+          confirmAction?.type === "delete"
+            ? `Bạn có chắc muốn xóa vĩnh viễn đơn #${confirmAction.order.id}?`
+            : confirmAction
+              ? `${ACTION_LABEL[confirmAction.status]} cho đơn #${confirmAction.order.id}?`
+              : ""
+        }
+        confirmText={confirmAction?.type === "delete" ? "Xóa đơn" : "Xác nhận"}
+        danger={confirmAction?.type === "delete" || confirmAction?.status === "CANCELLED"}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={() =>
+          confirmAction?.type === "delete"
+            ? handleDelete(confirmAction.order)
+            : confirmAction && changeStatus(confirmAction.order, confirmAction.status)
+        }
+      />
     </div>
   );
 }

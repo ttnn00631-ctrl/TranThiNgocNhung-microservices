@@ -8,6 +8,7 @@ import PageHeader from "../../components/PageHeader";
 import Modal from "../../components/Modal";
 import FormField from "../../components/FormField";
 import { EmptyBox, ErrorBox, Loading } from "../../components/Loading";
+import ConfirmDialog from "../../components/ConfirmDialog";
 
 const EMPTY = { name: "", price: "", available: true };
 
@@ -17,9 +18,15 @@ function ToppingForm({ topping, onClose, onSaved }) {
   const [form, setForm] = useState({ name: topping.name, price: topping.price, available: topping.available });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setConfirmOpen(true);
+  }
+
+  async function saveConfirmed() {
+    setConfirmOpen(false);
     setSaving(true);
     setErrors({});
     const payload = { ...form, price: form.price === "" ? null : Number(form.price) };
@@ -70,6 +77,14 @@ function ToppingForm({ topping, onClose, onSaved }) {
           Đang bán
         </label>
       </form>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={isEdit ? "Xác nhận cập nhật topping" : "Xác nhận thêm topping"}
+        message={isEdit ? `Cập nhật topping "${form.name}"?` : `Thêm topping "${form.name}"?`}
+        confirmText={isEdit ? "Cập nhật" : "Thêm"}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={saveConfirmed}
+      />
     </Modal>
   );
 }
@@ -78,11 +93,12 @@ export default function ToppingsPage() {
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(() => toppingService.getAll());
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   async function handleDelete(t) {
-    if (!window.confirm(`Xóa topping "${t.name}"?`)) return;
     try {
       await toppingService.remove(t.id);
+      setDeleteTarget(null);
       toast.success("Đã xóa topping");
       reload();
     } catch (err) {
@@ -128,7 +144,7 @@ export default function ToppingsPage() {
                     <button type="button" className="link-btn" onClick={() => setEditing(t)}>
                       Sửa
                     </button>
-                    <button type="button" className="link-btn danger" onClick={() => handleDelete(t)}>
+                    <button type="button" className="link-btn danger" onClick={() => setDeleteTarget(t)}>
                       Xóa
                     </button>
                   </td>
@@ -149,6 +165,15 @@ export default function ToppingsPage() {
           }}
         />
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xác nhận xóa topping"
+        message={deleteTarget ? `Bạn có chắc muốn xóa topping "${deleteTarget.name}"?` : ""}
+        confirmText="Xóa"
+        danger
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
     </div>
   );
 }

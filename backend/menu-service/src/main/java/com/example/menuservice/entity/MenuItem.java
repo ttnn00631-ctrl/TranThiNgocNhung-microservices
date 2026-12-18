@@ -31,6 +31,10 @@ public class MenuItem {
     private boolean available = true;
     @Column(name = "sold_count", nullable = false, columnDefinition = "int not null default 0")
     private int soldCount = 0;
+    @Column(nullable = false)
+    private boolean deleted = false;
+    @Column(name = "available_before_deleted")
+    private Boolean availableBeforeDeleted;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "category_id", nullable = false)
@@ -62,5 +66,11 @@ public class MenuItem {
     
     public int getSoldCount() { return soldCount; }
     public void setSoldCount(int soldCount) { this.soldCount = soldCount; }
+
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
+
+    public Boolean getAvailableBeforeDeleted() { return availableBeforeDeleted; }
+    public void setAvailableBeforeDeleted(Boolean availableBeforeDeleted) { this.availableBeforeDeleted = availableBeforeDeleted; }
 }
 
